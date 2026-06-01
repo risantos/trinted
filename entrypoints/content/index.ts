@@ -12,7 +12,7 @@ import { attachItemMenu } from './ui/item-menu';
 import type { AntiFiltersModel, ContentCache, FilterPresetModel } from '../../src/types';
 
 export default defineContentScript({
-  matches: ['https://*.vinted.*/*'],
+  matches: ['https://*.vinted.pt/*'],
   runAt: 'document_idle',
   cssInjectionMode: 'manifest',
 

@@ -6,7 +6,7 @@ export default defineConfig({
     description: 'Power tools for Vinted: ignore items, track prices, filter presets, anti-filters.',
     version: '0.1.0',
     permissions: ['storage', 'tabs', 'activeTab'],
-    host_permissions: ['https://*.vinted.*/*'],
+    host_permissions: ['https://*.vinted.pt/*'],
     action: {
       default_popup: 'popup/index.html',
       default_title: 'Trinted',
