@@ -1,0 +1,129 @@
+/* ── Ignored items ────────────────────────────────────────── */
+.trinted-ignored {
+  opacity: 0.35;
+  filter: grayscale(80%);
+  transition: opacity 0.2s;
+}
+
+.trinted-ignored:hover {
+  opacity: 0.6;
+}
+
+/* ── Blocked items (anti-filter mark mode) ────────────────── */
+.trinted-blocked {
+  opacity: 0.2;
+  filter: grayscale(100%);
+  pointer-events: none;
+}
+
+/* ── Tracked item ring ────────────────────────────────────── */
+.trinted-tracked {
+  outline: 2px solid #6366f1;
+  outline-offset: -2px;
+}
+
+/* ── Price change badge ───────────────────────────────────── */
+.trinted-price-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 10;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+}
+
+.trinted-price-badge__delta {
+  display: block;
+}
+
+/* ── Per-card action menu ─────────────────────────────────── */
+.trinted-menu-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(15, 15, 15, 0.85);
+  border-radius: 0 0 0 6px;
+}
+
+[data-trinted-processed]:hover .trinted-menu-wrap {
+  display: flex;
+}
+
+.trinted-menu-btn {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  background: rgba(255,255,255,0.12);
+  border: none;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.trinted-menu-btn:hover:not(:disabled) {
+  background: rgba(255,255,255,0.25);
+}
+
+.trinted-menu-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── Filter preset bar ────────────────────────────────────── */
+.trinted-preset-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f5f5f5;
+  border-bottom: 1px solid #e0e0e0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  font-family: inherit;
+}
+
+.trinted-preset-btn,
+.trinted-preset-save {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 16px;
+  background: #fff;
+  color: #374151;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.trinted-preset-btn:hover {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #fff;
+}
+
+.trinted-preset-save {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #fff;
+}
+
+.trinted-preset-save:hover {
+  background: #4f46e5;
+  border-color: #4f46e5;
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trinted — Settings</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar__logo">Trinted</div>
+    <nav class="sidebar__nav">
+      <button class="nav-btn nav-btn--active" data-tab="settings">Settings</button>
+      <button class="nav-btn" data-tab="presets">Filter Presets</button>
+      <button class="nav-btn" data-tab="tracked">Tracked Items</button>
+      <button class="nav-btn" data-tab="antifilters">Anti-Filters</button>
+      <button class="nav-btn" data-tab="ignored">Ignored Items</button>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <div id="tab-settings" class="tab tab--active"></div>
+    <div id="tab-presets" class="tab"></div>
+    <div id="tab-tracked" class="tab"></div>
+    <div id="tab-antifilters" class="tab"></div>
+    <div id="tab-ignored" class="tab"></div>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

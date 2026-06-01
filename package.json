@@ -1,0 +1,23 @@
+{
+  "author": {
+    "name": "Rafael Santos"
+  },
+  "description": "Power tools for Vinted: ignore items, track prices, filter presets, anti-filters.",
+  "devDependencies": {
+    "wxt": "^0.20.6"
+  },
+  "license": "MIT",
+  "name": "trinted",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/risantos/trinted.git"
+  },
+  "scripts": {
+    "build": "wxt build",
+    "dev": "wxt",
+    "postinstall": "wxt prepare",
+    "zip": "wxt zip"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
