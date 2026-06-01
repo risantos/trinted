@@ -1,9 +1,38 @@
-import { SELECTORS, PROCESSED_ATTR } from '../../src/constants';
+import { SELECTORS } from '../../src/constants';
 
 export function createCatalogObserver(onNewCards: (cards: Element[]) => void): () => void {
   const container = document.querySelector(SELECTORS.CATALOG_CONTAINER);
-  if (!container) return () => {};
 
+  if (container) {
+    return observeContainer(container, onNewCards);
+  }
+
+  // Container not in DOM yet (React hasn't rendered). Watch body until it appears.
+  console.log('[Trinted] catalog container not found — waiting for React to render it');
+  let cardObserverDisconnect: (() => void) | null = null;
+
+  const bodyObserver = new MutationObserver(() => {
+    const found = document.querySelector(SELECTORS.CATALOG_CONTAINER);
+    if (!found) return;
+
+    console.log('[Trinted] catalog container appeared, attaching card observer');
+    bodyObserver.disconnect();
+
+    const existing = found.querySelectorAll(SELECTORS.ITEM_CARD);
+    if (existing.length > 0) onNewCards([...existing]);
+
+    cardObserverDisconnect = observeContainer(found, onNewCards);
+  });
+
+  bodyObserver.observe(document.body, { childList: true, subtree: true });
+
+  return () => {
+    bodyObserver.disconnect();
+    cardObserverDisconnect?.();
+  };
+}
+
+function observeContainer(container: Element, onNewCards: (cards: Element[]) => void): () => void {
   const cardSelector = SELECTORS.ITEM_CARD;
 
   const observer = new MutationObserver(mutations => {
@@ -14,12 +43,10 @@ export function createCatalogObserver(onNewCards: (cards: Element[]) => void): (
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
         const el = node as Element;
 
-        // The added node might be the card itself or a wrapper containing cards
-        if (el.matches(cardSelector) && !el.hasAttribute(PROCESSED_ATTR)) {
+        if (el.matches(cardSelector)) {
           newCards.push(el);
         } else {
-          const nested = el.querySelectorAll(`${cardSelector}:not([${PROCESSED_ATTR}])`);
-          newCards.push(...nested);
+          newCards.push(...el.querySelectorAll(cardSelector));
         }
       }
     }
@@ -27,7 +54,6 @@ export function createCatalogObserver(onNewCards: (cards: Element[]) => void): (
     if (newCards.length > 0) onNewCards(newCards);
   });
 
-  // subtree:true catches cards wrapped in extra divs by some Vinted layouts
   observer.observe(container, { childList: true, subtree: true });
 
   return () => observer.disconnect();

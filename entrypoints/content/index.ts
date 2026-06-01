@@ -1,6 +1,6 @@
 import './ui/styles.css';
 import { browser } from 'wxt/browser';
-import { SELECTORS, PROCESSED_ATTR, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS, STORAGE_KEYS } from '../../src/constants';
+import { SELECTORS, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS, STORAGE_KEYS } from '../../src/constants';
 import { isCatalogPage, isItemPage } from '../../src/utils/url';
 import { extract } from './extractor';
 import { createCatalogObserver } from './observer';
@@ -8,7 +8,7 @@ import { applyIgnore } from './features/ignore';
 import { isBlocked, applyAntiFilter } from './features/anti-filter';
 import { checkPriceChange } from './features/price-tracker';
 import { injectPresetBar, removePresetBar } from './features/filter-presets';
-import { attachItemMenu } from './ui/item-menu';
+import { attachItemMenu, attachIgnoreButton } from './ui/item-menu';
 import type { AntiFiltersModel, ContentCache, FilterPresetModel } from '../../src/types';
 
 export default defineContentScript({
@@ -17,11 +17,13 @@ export default defineContentScript({
   cssInjectionMode: 'manifest',
 
   async main(ctx) {
-    // Load all state once at startup into a shared in-memory cache.
-    // This avoids async storage reads inside the per-card hot path.
     const cache = await loadCache();
 
-    // Watch for storage changes from popup/options so the cache stays fresh
+    // Track processed card elements in a WeakSet instead of a DOM attribute.
+    // Adding data-* attributes to React-managed nodes before hydration causes a
+    // hydration mismatch, which triggers a full re-render that wipes our injections.
+    const processedElements = new WeakSet<Element>();
+
     browser.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
       if (changes[STORAGE_KEYS.SETTINGS]) cache.settings = { ...DEFAULT_SETTINGS, ...(changes[STORAGE_KEYS.SETTINGS].newValue ?? {}) };
@@ -34,24 +36,22 @@ export default defineContentScript({
       if (changes[STORAGE_KEYS.ANTI_FILTERS]) cache.antiFilters = (changes[STORAGE_KEYS.ANTI_FILTERS].newValue ?? DEFAULT_ANTI_FILTERS) as AntiFiltersModel;
     });
 
-    // Respond to messages from the popup
     browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
       handleMessage(message, cache, sendResponse);
       return true;
     });
 
-    // Handle re-process requests emitted by the item menu after an action
     document.addEventListener('trinted:reprocess', e => {
-      const card = (e.target as Element).closest(`[${PROCESSED_ATTR}]`);
+      const card = (e.target as Element).closest(SELECTORS.ITEM_CARD);
       if (card) {
-        card.removeAttribute(PROCESSED_ATTR);
-        processCard(card, cache);
+        processedElements.delete(card);
+        processCard(card, processedElements, cache);
       }
     });
 
     const run = () => {
-      processExistingCards(cache);
-      const disconnect = createCatalogObserver(cards => cards.forEach(c => processCard(c, cache)));
+      processExistingCards(processedElements, cache);
+      const disconnect = createCatalogObserver(cards => cards.forEach(c => processCard(c, processedElements, cache)));
 
       if (isCatalogPage(location.href)) {
         injectPresetBar(cache.filterPresets, SELECTORS.CATALOG_CONTAINER);
@@ -65,7 +65,6 @@ export default defineContentScript({
 
     run();
 
-    // Handle SPA navigation (Vinted uses React Router — URL changes without full reload)
     watchNavigation(ctx, () => {
       removePresetBar();
       run();
@@ -93,19 +92,24 @@ async function loadCache(): Promise<ContentCache> {
   };
 }
 
-function processExistingCards(cache: ContentCache): void {
-  const cards = document.querySelectorAll(`${SELECTORS.ITEM_CARD}:not([${PROCESSED_ATTR}])`);
-  cards.forEach(card => processCard(card, cache));
+function processExistingCards(processedElements: WeakSet<Element>, cache: ContentCache): void {
+  const cards = document.querySelectorAll(SELECTORS.ITEM_CARD);
+  console.log('[Trinted] processExistingCards: found', cards.length, 'cards');
+  cards.forEach(card => processCard(card, processedElements, cache));
 }
 
-function processCard(cardEl: Element, cache: ContentCache): void {
-  // Mark immediately to prevent double-processing from concurrent observer callbacks
-  cardEl.setAttribute(PROCESSED_ATTR, 'true');
+function processCard(cardEl: Element, processedElements: WeakSet<Element>, cache: ContentCache): void {
+  if (processedElements.has(cardEl)) return;
+  processedElements.add(cardEl);
 
   const data = extract(cardEl);
-  if (!data) return;
+  if (!data) {
+    console.log('[Trinted] processCard: extract() returned null for', cardEl);
+    return;
+  }
 
-  // Anti-filter check runs first — no point attaching menus to blocked cards
+  console.log('[Trinted] processCard: processing item', data.id);
+
   if (isBlocked(data, cache.antiFilters)) {
     applyAntiFilter(cardEl, cache.settings.antiFilterMode);
     return;
@@ -117,6 +121,7 @@ function processCard(cardEl: Element, cache: ContentCache): void {
   }
 
   checkPriceChange(cardEl, data, cache.trackedItems, cache.settings);
+  attachIgnoreButton(cardEl, data, cache);
   attachItemMenu(cardEl, data, cache);
 }
 

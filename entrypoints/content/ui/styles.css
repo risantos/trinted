@@ -42,6 +42,32 @@
   display: block;
 }
 
+/* ── Quick-ignore button (sits above the native favourite button) ── */
+.trinted-ignore-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border: none;
+  cursor: pointer;
+  color: #6b7280;
+  padding: 4px 6px;
+  transition: color 0.15s, background 0.15s;
+  border-radius: 4px 4px 0 0;
+  width: 100%;
+}
+
+.trinted-ignore-btn:hover {
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.trinted-ignore-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
 /* ── Per-card action menu ─────────────────────────────────── */
 .trinted-menu-wrap {
   position: absolute;
@@ -56,7 +82,9 @@
   border-radius: 0 0 0 6px;
 }
 
-[data-trinted-processed]:hover .trinted-menu-wrap {
+/* Use the card's own class rather than our data attribute to avoid
+   triggering a React hydration mismatch. */
+.feed-grid__item:hover .trinted-menu-wrap {
   display: flex;
 }
 

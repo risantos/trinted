@@ -21,6 +21,7 @@ export const SELECTORS = {
   CARD_SELLER: 'a[href*="/member/"]',
   CARD_TITLE: '[data-testid="item-title"], .ItemBox_title__',
   CARD_IMAGE: 'img[src*="vinted"]',
+  CARD_FAVOURITE: '[data-testid$="--favourite"]',
 } as const;
 
 /** Attribute set on processed cards to prevent re-processing by the MutationObserver. */
@@ -35,6 +36,7 @@ export const CSS_CLASSES = {
   MENU_WRAP: 'trinted-menu-wrap',
   PRICE_BADGE: 'trinted-price-badge',
   PRESET_BAR: 'trinted-preset-bar',
+  IGNORE_BTN: 'trinted-ignore-btn',
 } as const;
 
 export const DEFAULT_SETTINGS: SettingsModel = {
