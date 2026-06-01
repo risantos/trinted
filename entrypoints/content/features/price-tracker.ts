@@ -1,15 +1,14 @@
-import { CSS_CLASSES } from '../../../src/constants.js';
-import { updateTrackedItemPrice } from '../../../src/storage/tracked-items.js';
-import { renderPriceBadge } from '../ui/price-badge.js';
+import { CSS_CLASSES } from '../../../src/constants';
+import { updateTrackedItemPrice } from '../../../src/storage/tracked-items';
+import { renderPriceBadge } from '../ui/price-badge';
+import type { ItemData, SettingsModel, TrackedItemModel } from '../../../src/types';
 
-/**
- * Checks if a card's current price differs from the stored price.
- * If it changed, updates storage and renders a price badge on the card.
- *
- * trackedItemsCache is a Map<id, TrackedItemModel> held in memory by the orchestrator.
- * settings contains priceDropColor and priceRiseColor.
- */
-export function checkPriceChange(cardEl, itemData, trackedItemsCache, settings) {
+export function checkPriceChange(
+  cardEl: Element,
+  itemData: ItemData,
+  trackedItemsCache: Map<string, TrackedItemModel>,
+  settings: SettingsModel,
+): void {
   const tracked = trackedItemsCache.get(itemData.id);
   if (!tracked) return;
 

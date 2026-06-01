@@ -1,30 +1,24 @@
-import { SELECTORS, PROCESSED_ATTR } from '../../src/constants.js';
+import { SELECTORS, PROCESSED_ATTR } from '../../src/constants';
 
-/**
- * Creates a MutationObserver that watches the catalog container for new item
- * cards appended by Vinted's infinite scroll. Calls onNewCards with an array
- * of unprocessed card elements when new ones appear.
- *
- * Returns a disconnect function. Call it on WXT's invalidate/cleanup lifecycle.
- */
-export function createCatalogObserver(onNewCards) {
+export function createCatalogObserver(onNewCards: (cards: Element[]) => void): () => void {
   const container = document.querySelector(SELECTORS.CATALOG_CONTAINER);
   if (!container) return () => {};
 
   const cardSelector = SELECTORS.ITEM_CARD;
 
   const observer = new MutationObserver(mutations => {
-    const newCards = [];
+    const newCards: Element[] = [];
 
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        const el = node as Element;
 
         // The added node might be the card itself or a wrapper containing cards
-        if (node.matches(cardSelector) && !node.hasAttribute(PROCESSED_ATTR)) {
-          newCards.push(node);
+        if (el.matches(cardSelector) && !el.hasAttribute(PROCESSED_ATTR)) {
+          newCards.push(el);
         } else {
-          const nested = node.querySelectorAll(`${cardSelector}:not([${PROCESSED_ATTR}])`);
+          const nested = el.querySelectorAll(`${cardSelector}:not([${PROCESSED_ATTR}])`);
           newCards.push(...nested);
         }
       }

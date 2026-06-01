@@ -4,6 +4,8 @@
   },
   "description": "Power tools for Vinted: ignore items, track prices, filter presets, anti-filters.",
   "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.8",
+    "vitest": "^4.1.8",
     "wxt": "^0.20.6"
   },
   "license": "MIT",

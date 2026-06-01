@@ -1,11 +1,12 @@
-import { STORAGE_KEYS, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS } from '../src/constants.js';
+import { browser } from 'wxt/browser';
+import { STORAGE_KEYS, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS } from '../src/constants';
 
 export default defineBackground(() => {
-  chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  browser.runtime.onInstalled.addListener(async ({ reason }) => {
     if (reason !== 'install') return;
 
     // Set initial defaults only on first install, never overwrite existing data
-    await chrome.storage.local.set({
+    await browser.storage.local.set({
       [STORAGE_KEYS.SETTINGS]: DEFAULT_SETTINGS,
       [STORAGE_KEYS.IGNORED_ITEMS]: {},
       [STORAGE_KEYS.TRACKED_ITEMS]: {},

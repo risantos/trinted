@@ -1,11 +1,12 @@
-// Storage keys
+import type { SettingsModel, AntiFiltersModel } from './types';
+
 export const STORAGE_KEYS = {
   SETTINGS: 'TRINTED_SETTINGS',
   IGNORED_ITEMS: 'TRINTED_IGNORED_ITEMS',
   TRACKED_ITEMS: 'TRINTED_TRACKED_ITEMS',
   FILTER_PRESETS: 'TRINTED_FILTER_PRESETS',
   ANTI_FILTERS: 'TRINTED_ANTI_FILTERS',
-};
+} as const;
 
 // DOM selectors for Vinted item cards.
 // These are based on observed Vinted DOM patterns and may need adjustment
@@ -20,12 +21,11 @@ export const SELECTORS = {
   CARD_SELLER: 'a[href*="/member/"]',
   CARD_TITLE: '[data-testid="item-title"], .ItemBox_title__',
   CARD_IMAGE: 'img[src*="vinted"]',
-};
+} as const;
 
-// Attribute set on processed cards to avoid re-processing on observer callbacks
+/** Attribute set on processed cards to prevent re-processing by the MutationObserver. */
 export const PROCESSED_ATTR = 'data-trinted-processed';
 
-// CSS classes injected by the content script
 export const CSS_CLASSES = {
   IGNORED: 'trinted-ignored',
   BLOCKED: 'trinted-blocked',
@@ -35,9 +35,9 @@ export const CSS_CLASSES = {
   MENU_WRAP: 'trinted-menu-wrap',
   PRICE_BADGE: 'trinted-price-badge',
   PRESET_BAR: 'trinted-preset-bar',
-};
+} as const;
 
-export const DEFAULT_SETTINGS = {
+export const DEFAULT_SETTINGS: SettingsModel = {
   ignoreMode: 'hide',
   markColor: '#cccccc',
   priceDropColor: '#22c55e',
@@ -46,10 +46,17 @@ export const DEFAULT_SETTINGS = {
   showItemMenu: true,
 };
 
-export const DEFAULT_ANTI_FILTERS = {
+export const DEFAULT_ANTI_FILTERS: AntiFiltersModel = {
   brands: [],
   sellers: [],
 };
 
-// URL params excluded when saving a filter preset (pagination, session refs)
-export const PRESET_EXCLUDED_PARAMS = ['page', 'ref', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign'];
+/** URL params excluded when saving a filter preset (pagination, session refs). */
+export const PRESET_EXCLUDED_PARAMS: string[] = [
+  'page',
+  'ref',
+  'referrer',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+];

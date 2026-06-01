@@ -1,18 +1,12 @@
-import { CSS_CLASSES } from '../../../src/constants.js';
-import { addFilterPreset } from '../../../src/storage/filter-presets.js';
-import { extractPresetParams, buildUrlWithPreset } from '../../../src/utils/url.js';
+import { CSS_CLASSES } from '../../../src/constants';
+import { addFilterPreset } from '../../../src/storage/filter-presets';
+import { extractPresetParams, buildUrlWithPreset } from '../../../src/utils/url';
+import type { FilterPresetModel } from '../../../src/types';
 
-/**
- * Injects a horizontally-scrollable preset bar above the catalog grid.
- * Called only on catalog pages. Re-renders when presets change.
- */
-export function injectPresetBar(presetsMap, containerSelector) {
+export function injectPresetBar(presetsMap: Record<string, FilterPresetModel>, containerSelector: string): void {
   removePresetBar();
 
   const presets = Object.values(presetsMap);
-  if (!presets.length) {
-    // Still inject the save button even with no presets
-  }
 
   const bar = document.createElement('div');
   bar.className = CSS_CLASSES.PRESET_BAR;
@@ -53,6 +47,6 @@ export function injectPresetBar(presetsMap, containerSelector) {
   }
 }
 
-export function removePresetBar() {
+export function removePresetBar(): void {
   document.querySelector(`[data-trinted-ui="preset-bar"]`)?.remove();
 }

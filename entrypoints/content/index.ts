@@ -1,13 +1,15 @@
 import './ui/styles.css';
-import { SELECTORS, PROCESSED_ATTR, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS, STORAGE_KEYS } from '../../src/constants.js';
-import { isCatalogPage, isItemPage } from '../../src/utils/url.js';
-import { extract } from './extractor.js';
-import { createCatalogObserver } from './observer.js';
-import { applyIgnore } from './features/ignore.js';
-import { isBlocked, applyAntiFilter } from './features/anti-filter.js';
-import { checkPriceChange } from './features/price-tracker.js';
-import { injectPresetBar, removePresetBar } from './features/filter-presets.js';
-import { attachItemMenu } from './ui/item-menu.js';
+import { browser } from 'wxt/browser';
+import { SELECTORS, PROCESSED_ATTR, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS, STORAGE_KEYS } from '../../src/constants';
+import { isCatalogPage, isItemPage } from '../../src/utils/url';
+import { extract } from './extractor';
+import { createCatalogObserver } from './observer';
+import { applyIgnore } from './features/ignore';
+import { isBlocked, applyAntiFilter } from './features/anti-filter';
+import { checkPriceChange } from './features/price-tracker';
+import { injectPresetBar, removePresetBar } from './features/filter-presets';
+import { attachItemMenu } from './ui/item-menu';
+import type { AntiFiltersModel, ContentCache, FilterPresetModel } from '../../src/types';
 
 export default defineContentScript({
   matches: ['https://*.vinted.*/*'],
@@ -20,27 +22,27 @@ export default defineContentScript({
     const cache = await loadCache();
 
     // Watch for storage changes from popup/options so the cache stays fresh
-    chrome.storage.onChanged.addListener((changes, area) => {
+    browser.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
       if (changes[STORAGE_KEYS.SETTINGS]) cache.settings = { ...DEFAULT_SETTINGS, ...(changes[STORAGE_KEYS.SETTINGS].newValue ?? {}) };
       if (changes[STORAGE_KEYS.IGNORED_ITEMS]) cache.ignoredItems = new Map(Object.entries(changes[STORAGE_KEYS.IGNORED_ITEMS].newValue ?? {}));
       if (changes[STORAGE_KEYS.TRACKED_ITEMS]) cache.trackedItems = new Map(Object.entries(changes[STORAGE_KEYS.TRACKED_ITEMS].newValue ?? {}));
       if (changes[STORAGE_KEYS.FILTER_PRESETS]) {
-        cache.filterPresets = changes[STORAGE_KEYS.FILTER_PRESETS].newValue ?? {};
+        cache.filterPresets = (changes[STORAGE_KEYS.FILTER_PRESETS].newValue ?? {}) as Record<string, FilterPresetModel>;
         if (isCatalogPage(location.href)) injectPresetBar(cache.filterPresets, SELECTORS.CATALOG_CONTAINER);
       }
-      if (changes[STORAGE_KEYS.ANTI_FILTERS]) cache.antiFilters = changes[STORAGE_KEYS.ANTI_FILTERS].newValue ?? { ...DEFAULT_ANTI_FILTERS };
+      if (changes[STORAGE_KEYS.ANTI_FILTERS]) cache.antiFilters = (changes[STORAGE_KEYS.ANTI_FILTERS].newValue ?? DEFAULT_ANTI_FILTERS) as AntiFiltersModel;
     });
 
     // Respond to messages from the popup
-    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
       handleMessage(message, cache, sendResponse);
       return true;
     });
 
     // Handle re-process requests emitted by the item menu after an action
     document.addEventListener('trinted:reprocess', e => {
-      const card = e.target.closest(`[${PROCESSED_ATTR}]`);
+      const card = (e.target as Element).closest(`[${PROCESSED_ATTR}]`);
       if (card) {
         card.removeAttribute(PROCESSED_ATTR);
         processCard(card, cache);
@@ -73,8 +75,8 @@ export default defineContentScript({
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-async function loadCache() {
-  const result = await chrome.storage.local.get([
+async function loadCache(): Promise<ContentCache> {
+  const result = await browser.storage.local.get([
     STORAGE_KEYS.SETTINGS,
     STORAGE_KEYS.IGNORED_ITEMS,
     STORAGE_KEYS.TRACKED_ITEMS,
@@ -86,17 +88,17 @@ async function loadCache() {
     settings: { ...DEFAULT_SETTINGS, ...(result[STORAGE_KEYS.SETTINGS] ?? {}) },
     ignoredItems: new Map(Object.entries(result[STORAGE_KEYS.IGNORED_ITEMS] ?? {})),
     trackedItems: new Map(Object.entries(result[STORAGE_KEYS.TRACKED_ITEMS] ?? {})),
-    filterPresets: result[STORAGE_KEYS.FILTER_PRESETS] ?? {},
-    antiFilters: result[STORAGE_KEYS.ANTI_FILTERS] ?? { ...DEFAULT_ANTI_FILTERS },
+    filterPresets: (result[STORAGE_KEYS.FILTER_PRESETS] ?? {}) as Record<string, FilterPresetModel>,
+    antiFilters: (result[STORAGE_KEYS.ANTI_FILTERS] ?? DEFAULT_ANTI_FILTERS) as AntiFiltersModel,
   };
 }
 
-function processExistingCards(cache) {
+function processExistingCards(cache: ContentCache): void {
   const cards = document.querySelectorAll(`${SELECTORS.ITEM_CARD}:not([${PROCESSED_ATTR}])`);
   cards.forEach(card => processCard(card, cache));
 }
 
-function processCard(cardEl, cache) {
+function processCard(cardEl: Element, cache: ContentCache): void {
   // Mark immediately to prevent double-processing from concurrent observer callbacks
   cardEl.setAttribute(PROCESSED_ATTR, 'true');
 
@@ -118,9 +120,9 @@ function processCard(cardEl, cache) {
   attachItemMenu(cardEl, data, cache);
 }
 
-function watchNavigation(ctx, onNavigate) {
+function watchNavigation(ctx: { onInvalidated: (fn: () => void) => void }, onNavigate: () => void): void {
   const orig = history.pushState.bind(history);
-  history.pushState = function (...args) {
+  history.pushState = function (...args: Parameters<typeof history.pushState>) {
     orig(...args);
     onNavigate();
   };
@@ -134,15 +136,21 @@ function watchNavigation(ctx, onNavigate) {
   });
 }
 
-function handleMessage(message, cache, sendResponse) {
-  if (message.type === 'GET_PAGE_CONTEXT') {
+function handleMessage(
+  message: unknown,
+  _cache: ContentCache,
+  sendResponse: (response: unknown) => void,
+): void {
+  if (typeof message !== 'object' || message === null) { sendResponse(null); return; }
+  const msg = message as { type: string };
+
+  if (msg.type === 'GET_PAGE_CONTEXT') {
     const onItem = isItemPage(location.href);
     if (!onItem) {
       sendResponse({ page: 'catalog' });
       return;
     }
 
-    // On an item page, extract data from the main item section
     const itemSection = document.querySelector('[data-testid="item-page"], main, #item-page');
     const data = itemSection ? extract(itemSection) : null;
     sendResponse({ page: 'item', item: data });

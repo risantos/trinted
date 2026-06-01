@@ -1,17 +1,16 @@
-import { CSS_CLASSES } from '../../../src/constants.js';
-import { formatDelta, formatCents } from '../../../src/utils/format.js';
+import { CSS_CLASSES } from '../../../src/constants';
+import { formatDelta, formatCents } from '../../../src/utils/format';
 
-/**
- * Renders a price-change badge onto a card element.
- * fromCents: last known price, toCents: current price, color: CSS hex color string.
- */
-export function renderPriceBadge(cardEl, { fromCents, toCents, color }) {
+export function renderPriceBadge(
+  cardEl: Element,
+  { fromCents, toCents, color }: { fromCents: number; toCents: number; color: string },
+): void {
   // Remove any existing badge first
   cardEl.querySelector(`.${CSS_CLASSES.PRICE_BADGE}`)?.remove();
 
   const badge = document.createElement('div');
   badge.className = CSS_CLASSES.PRICE_BADGE;
-  badge.style.backgroundColor = color;
+  (badge as HTMLElement).style.backgroundColor = color;
   badge.title = `Was: ${formatCents(fromCents)} → Now: ${formatCents(toCents)}`;
 
   const delta = document.createElement('span');
@@ -19,6 +18,6 @@ export function renderPriceBadge(cardEl, { fromCents, toCents, color }) {
   delta.textContent = formatDelta(fromCents, toCents);
 
   badge.appendChild(delta);
-  cardEl.style.position = 'relative';
+  (cardEl as HTMLElement).style.position = 'relative';
   cardEl.appendChild(badge);
 }
