@@ -4,41 +4,103 @@ import type { BrandRatingsModel, StarRating } from '../../../src/types';
 
 const STARS = [1, 2, 3, 4, 5] as const;
 
-function renderStars(bar: HTMLElement, brand: string, currentRating: StarRating | undefined, brandRatings: BrandRatingsModel): void {
+function renderBar(
+  bar: HTMLElement,
+  brand: string,
+  savedRating: StarRating | undefined,
+  brandRatings: BrandRatingsModel,
+  editMode: boolean,
+  pendingRating: StarRating | undefined,
+): void {
   bar.innerHTML = '';
+  bar.classList.toggle('trinted-brand-rating-bar--editing', editMode);
 
-  const label = document.createElement('span');
-  label.className = 'trinted-brand-rating-label';
-  label.textContent = brand;
-  bar.appendChild(label);
+  const displayRating = editMode ? pendingRating : savedRating;
+
+  // ── Clear button ── (left of star 1) ──────────────────────
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'trinted-rating-action-btn';
+  clearBtn.textContent = '✕';
+  clearBtn.title = 'Clear brand rating';
+  clearBtn.setAttribute('aria-label', 'Clear brand rating');
+  clearBtn.disabled = !savedRating;
+  clearBtn.addEventListener('click', async e => {
+    e.preventDefault();
+    e.stopPropagation();
+    await removeBrandRating(brand);
+    delete brandRatings[brand.toLowerCase()];
+    renderBar(bar, brand, undefined, brandRatings, false, undefined);
+  });
+  bar.appendChild(clearBtn);
+
+  // ── Star buttons ───────────────────────────────────────────
+  const starBtns: HTMLButtonElement[] = [];
 
   for (const n of STARS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'trinted-star-btn';
-    btn.dataset.star = String(n);
-    btn.textContent = n <= (currentRating ?? 0) ? '★' : '☆';
-    btn.title = `Rate ${brand} ${n} star${n > 1 ? 's' : ''}`;
-    btn.setAttribute('aria-label', btn.title);
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'trinted-star-btn';
+    star.disabled = !editMode;
+    star.textContent = n <= (displayRating ?? 0) ? '★' : '☆';
+    star.title = editMode
+      ? `Rate "${brand}": ${n} star${n > 1 ? 's' : ''}`
+      : savedRating
+        ? `"${brand}" rated ${savedRating} star${savedRating > 1 ? 's' : ''} — click ✏ to edit`
+        : `Rate "${brand}"`;
+    star.setAttribute('aria-label', star.title);
+    starBtns.push(star);
 
-    btn.addEventListener('click', async e => {
+    if (editMode) {
+      star.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        renderBar(bar, brand, savedRating, brandRatings, true, n as StarRating);
+      });
+
+      // Hover preview: light up stars 1–n on hover, restore on mouse leave
+      star.addEventListener('mouseover', () => {
+        starBtns.forEach((s, i) => { s.textContent = i < n ? '★' : '☆'; });
+      });
+      star.addEventListener('mouseout', () => {
+        starBtns.forEach((s, i) => { s.textContent = i < (pendingRating ?? 0) ? '★' : '☆'; });
+      });
+    }
+
+    bar.appendChild(star);
+  }
+
+  // ── Edit / Confirm button ── (right of star 5) ─────────────
+  const actionBtn = document.createElement('button');
+  actionBtn.type = 'button';
+  actionBtn.className = 'trinted-rating-action-btn';
+
+  if (editMode) {
+    actionBtn.textContent = '✓';
+    actionBtn.title = 'Confirm rating';
+    actionBtn.setAttribute('aria-label', 'Confirm rating');
+    actionBtn.addEventListener('click', async e => {
       e.preventDefault();
       e.stopPropagation();
-
-      // TODO: implement your star-click logic here.
-      // currentRating is the brand's existing rating (undefined if unrated).
-      // n is the star value the user clicked.
-      // Clicking the same star a second time should remove the rating.
-      //
-      // Constraints:
-      // - Call setBrandRating(brand, n) to persist a new rating
-      // - Call removeBrandRating(brand) to clear it
-      // - Update brandRatings[brand] in-place so other cards see the change immediately
-      // - Re-render the bar by calling renderStars(bar, brand, newRating, brandRatings)
+      const ratingToSave = pendingRating ?? savedRating;
+      if (ratingToSave) {
+        await setBrandRating(brand, ratingToSave);
+        brandRatings[brand.toLowerCase()] = ratingToSave;
+      }
+      renderBar(bar, brand, ratingToSave, brandRatings, false, undefined);
     });
-
-    bar.appendChild(btn);
+  } else {
+    actionBtn.textContent = '✏';
+    actionBtn.title = `Rate brand: ${brand}`;
+    actionBtn.setAttribute('aria-label', `Rate brand: ${brand}`);
+    actionBtn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      renderBar(bar, brand, savedRating, brandRatings, true, savedRating);
+    });
   }
+
+  bar.appendChild(actionBtn);
 }
 
 export function attachBrandRatingBar(
@@ -51,13 +113,12 @@ export function attachBrandRatingBar(
   const bar = document.createElement('div');
   bar.className = CSS_CLASSES.BRAND_RATING_BAR;
 
-  // Position at the bottom of the image section, just above the summary text.
-  // We read the rendered summary height so the bar sits at the right boundary.
+  // Position the bar at the image/summary boundary using the rendered summary height.
   const summaryEl = cardEl.querySelector(SELECTORS.CARD_SUMMARY) as HTMLElement | null;
   const summaryHeight = summaryEl?.offsetHeight ?? 85;
   bar.style.bottom = `${summaryHeight}px`;
 
-  renderStars(bar, brand, brandRatings[brand.toLowerCase()], brandRatings);
+  renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined);
 
   (cardEl as HTMLElement).style.position = 'relative';
   cardEl.appendChild(bar);

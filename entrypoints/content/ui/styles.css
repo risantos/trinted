@@ -1,7 +1,7 @@
 /* ── Ignored item overlay ─────────────────────────────────── */
-/* Overlays are child divs we append to React's card element.  */
-/* React only reconciles nodes it created — ours are invisible */
-/* to its fiber tree and survive re-renders unharmed.          */
+/* Overlay approach: append a child div rather than mutating   */
+/* React's element attributes. React only removes fiber-tree   */
+/* nodes it created — our appended div survives reconciliation.*/
 .trinted-ignore-overlay {
   position: absolute;
   inset: 0;
@@ -12,12 +12,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  opacity: 0.9;
 }
 
 .trinted-ignore-overlay::after {
   content: '⊘';
+  font-size: 28px;
   color: #9ca3af;
 }
 
@@ -57,7 +56,7 @@
   display: block;
 }
 
-/* ── Quick-ignore button (sits above the native favourite button) ── */
+/* ── Quick-ignore button (sits above the native favourite) ── */
 .trinted-ignore-btn {
   display: flex;
   align-items: center;
@@ -133,36 +132,57 @@
   z-index: 15;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px 6px;
+  gap: 1px;
+  padding: 3px 5px;
   background: rgba(255, 255, 255, 0.93);
   border-top: 1px solid rgba(0, 0, 0, 0.08);
-  font-size: 11px;
+  transition: background 0.15s, border-color 0.15s;
 }
 
-.trinted-brand-rating-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.trinted-brand-rating-bar--editing {
+  background: rgba(254, 252, 232, 0.97);
+  border-color: rgba(234, 179, 8, 0.35);
+}
+
+.trinted-rating-action-btn {
+  background: none;
+  border: none;
+  padding: 1px 3px;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  color: #9ca3af;
+  transition: color 0.1s;
+  flex-shrink: 0;
+}
+
+.trinted-rating-action-btn:hover:not(:disabled) {
   color: #374151;
-  font-size: 10px;
+}
+
+.trinted-rating-action-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
 }
 
 .trinted-star-btn {
   background: none;
   border: none;
-  padding: 1px 2px;
+  padding: 1px 1px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1;
   color: #f59e0b;
   transition: transform 0.1s;
+  flex-shrink: 0;
 }
 
-.trinted-star-btn:hover {
-  transform: scale(1.25);
+.trinted-star-btn:hover:not(:disabled) {
+  transform: scale(1.3);
+}
+
+.trinted-star-btn:disabled {
+  cursor: default;
 }
 
 /* ── Filter preset bar ────────────────────────────────────── */
