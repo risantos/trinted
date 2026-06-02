@@ -1,5 +1,6 @@
 export type IgnoreMode = 'hide' | 'mark';
 export type MatchType = 'contains' | 'exact';
+export type StarRating = 1 | 2 | 3 | 4 | 5;
 
 export interface SettingsModel {
   ignoreMode: IgnoreMode;
@@ -54,6 +55,9 @@ export interface AntiFiltersModel {
   sellers: AntiFilterRule[];
 }
 
+/** Brand ratings keyed by lowercase brand name. */
+export type BrandRatingsModel = Record<string, StarRating>;
+
 /** Extracted item data from a Vinted catalog card. */
 export interface ItemData {
   id: string;
@@ -74,4 +78,5 @@ export interface ContentCache {
   trackedItems: Map<string, TrackedItemModel>;
   filterPresets: Record<string, FilterPresetModel>;
   antiFilters: AntiFiltersModel;
+  brandRatings: BrandRatingsModel;
 }

@@ -1,4 +1,4 @@
-import type { SettingsModel, AntiFiltersModel } from './types';
+import type { SettingsModel, AntiFiltersModel, BrandRatingsModel } from './types';
 
 export const STORAGE_KEYS = {
   SETTINGS: 'TRINTED_SETTINGS',
@@ -6,12 +6,9 @@ export const STORAGE_KEYS = {
   TRACKED_ITEMS: 'TRINTED_TRACKED_ITEMS',
   FILTER_PRESETS: 'TRINTED_FILTER_PRESETS',
   ANTI_FILTERS: 'TRINTED_ANTI_FILTERS',
+  BRAND_RATINGS: 'TRINTED_BRAND_RATINGS',
 } as const;
 
-// DOM selectors for Vinted item cards.
-// These are based on observed Vinted DOM patterns and may need adjustment
-// if Vinted updates their markup — check data-testid attributes first,
-// then fall back to class-based selectors.
 export const SELECTORS = {
   CATALOG_CONTAINER: '[data-testid="catalog-items-list"], .feed-grid',
   ITEM_CARD: '[data-testid="catalog-item"], .feed-grid__item',
@@ -22,14 +19,16 @@ export const SELECTORS = {
   CARD_TITLE: '[data-testid="item-title"], .ItemBox_title__',
   CARD_IMAGE: 'img[src*="vinted"]',
   CARD_FAVOURITE: '[data-testid$="--favourite"]',
+  CARD_SUMMARY: '.new-item-box__summary',
 } as const;
 
-/** Attribute set on processed cards to prevent re-processing by the MutationObserver. */
 export const PROCESSED_ATTR = 'data-trinted-processed';
 
 export const CSS_CLASSES = {
   IGNORED: 'trinted-ignored',
+  IGNORE_OVERLAY: 'trinted-ignore-overlay',
   BLOCKED: 'trinted-blocked',
+  BLOCKED_OVERLAY: 'trinted-blocked-overlay',
   TRACKED: 'trinted-tracked',
   PRICE_DROP: 'trinted-price-drop',
   PRICE_RISE: 'trinted-price-rise',
@@ -37,6 +36,7 @@ export const CSS_CLASSES = {
   PRICE_BADGE: 'trinted-price-badge',
   PRESET_BAR: 'trinted-preset-bar',
   IGNORE_BTN: 'trinted-ignore-btn',
+  BRAND_RATING_BAR: 'trinted-brand-rating-bar',
 } as const;
 
 export const DEFAULT_SETTINGS: SettingsModel = {
@@ -53,7 +53,8 @@ export const DEFAULT_ANTI_FILTERS: AntiFiltersModel = {
   sellers: [],
 };
 
-/** URL params excluded when saving a filter preset (pagination, session refs). */
+export const DEFAULT_BRAND_RATINGS: BrandRatingsModel = {};
+
 export const PRESET_EXCLUDED_PARAMS: string[] = [
   'page',
   'ref',

@@ -1,15 +1,16 @@
 import './ui/styles.css';
 import { browser } from 'wxt/browser';
-import { SELECTORS, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS, STORAGE_KEYS } from '../../src/constants';
+import { SELECTORS, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS, DEFAULT_BRAND_RATINGS, STORAGE_KEYS } from '../../src/constants';
 import { isCatalogPage, isItemPage } from '../../src/utils/url';
 import { extract } from './extractor';
 import { createCatalogObserver } from './observer';
 import { applyIgnore } from './features/ignore';
 import { isBlocked, applyAntiFilter } from './features/anti-filter';
 import { checkPriceChange } from './features/price-tracker';
+import { attachBrandRatingBar } from './features/brand-rating';
 import { injectPresetBar, removePresetBar } from './features/filter-presets';
 import { attachItemMenu, attachIgnoreButton } from './ui/item-menu';
-import type { AntiFiltersModel, ContentCache, FilterPresetModel } from '../../src/types';
+import type { AntiFiltersModel, BrandRatingsModel, ContentCache, FilterPresetModel } from '../../src/types';
 
 export default defineContentScript({
   matches: ['https://*.vinted.pt/*'],
@@ -19,9 +20,8 @@ export default defineContentScript({
   async main(ctx) {
     const cache = await loadCache();
 
-    // Track processed card elements in a WeakSet instead of a DOM attribute.
-    // Adding data-* attributes to React-managed nodes before hydration causes a
-    // hydration mismatch, which triggers a full re-render that wipes our injections.
+    // WeakSet replaces data-trinted-processed attribute — avoids React hydration
+    // mismatches caused by mutating attributes on React-managed DOM nodes.
     const processedElements = new WeakSet<Element>();
 
     browser.storage.onChanged.addListener((changes, area) => {
@@ -29,6 +29,7 @@ export default defineContentScript({
       if (changes[STORAGE_KEYS.SETTINGS]) cache.settings = { ...DEFAULT_SETTINGS, ...(changes[STORAGE_KEYS.SETTINGS].newValue ?? {}) };
       if (changes[STORAGE_KEYS.IGNORED_ITEMS]) cache.ignoredItems = new Map(Object.entries(changes[STORAGE_KEYS.IGNORED_ITEMS].newValue ?? {}));
       if (changes[STORAGE_KEYS.TRACKED_ITEMS]) cache.trackedItems = new Map(Object.entries(changes[STORAGE_KEYS.TRACKED_ITEMS].newValue ?? {}));
+      if (changes[STORAGE_KEYS.BRAND_RATINGS]) cache.brandRatings = (changes[STORAGE_KEYS.BRAND_RATINGS].newValue ?? DEFAULT_BRAND_RATINGS) as BrandRatingsModel;
       if (changes[STORAGE_KEYS.FILTER_PRESETS]) {
         cache.filterPresets = (changes[STORAGE_KEYS.FILTER_PRESETS].newValue ?? {}) as Record<string, FilterPresetModel>;
         if (isCatalogPage(location.href)) injectPresetBar(cache.filterPresets, SELECTORS.CATALOG_CONTAINER);
@@ -81,6 +82,7 @@ async function loadCache(): Promise<ContentCache> {
     STORAGE_KEYS.TRACKED_ITEMS,
     STORAGE_KEYS.FILTER_PRESETS,
     STORAGE_KEYS.ANTI_FILTERS,
+    STORAGE_KEYS.BRAND_RATINGS,
   ]);
 
   return {
@@ -89,6 +91,7 @@ async function loadCache(): Promise<ContentCache> {
     trackedItems: new Map(Object.entries(result[STORAGE_KEYS.TRACKED_ITEMS] ?? {})),
     filterPresets: (result[STORAGE_KEYS.FILTER_PRESETS] ?? {}) as Record<string, FilterPresetModel>,
     antiFilters: (result[STORAGE_KEYS.ANTI_FILTERS] ?? DEFAULT_ANTI_FILTERS) as AntiFiltersModel,
+    brandRatings: (result[STORAGE_KEYS.BRAND_RATINGS] ?? DEFAULT_BRAND_RATINGS) as BrandRatingsModel,
   };
 }
 
@@ -111,18 +114,19 @@ function processCard(cardEl: Element, processedElements: WeakSet<Element>, cache
   console.log('[Trinted] processCard: processing item', data.id);
 
   if (isBlocked(data, cache.antiFilters)) {
-    applyAntiFilter(cardEl, cache.settings.antiFilterMode);
+    applyAntiFilter(cardEl);
     return;
   }
 
   if (cache.ignoredItems.has(data.id)) {
-    applyIgnore(cardEl, cache.settings.ignoreMode);
+    applyIgnore(cardEl);
     return;
   }
 
   checkPriceChange(cardEl, data, cache.trackedItems, cache.settings);
   attachIgnoreButton(cardEl, data, cache);
   attachItemMenu(cardEl, data, cache);
+  if (data.brand) attachBrandRatingBar(cardEl, data.brand, cache.brandRatings);
 }
 
 function watchNavigation(ctx: { onInvalidated: (fn: () => void) => void }, onNavigate: () => void): void {

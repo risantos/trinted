@@ -1,19 +1,34 @@
-/* ── Ignored items ────────────────────────────────────────── */
-.trinted-ignored {
-  opacity: 0.35;
-  filter: grayscale(80%);
-  transition: opacity 0.2s;
-}
-
-.trinted-ignored:hover {
-  opacity: 0.6;
-}
-
-/* ── Blocked items (anti-filter mark mode) ────────────────── */
-.trinted-blocked {
-  opacity: 0.2;
-  filter: grayscale(100%);
+/* ── Ignored item overlay ─────────────────────────────────── */
+/* Overlays are child divs we append to React's card element.  */
+/* React only reconciles nodes it created — ours are invisible */
+/* to its fiber tree and survive re-renders unharmed.          */
+.trinted-ignore-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(240, 240, 240, 0.88);
   pointer-events: none;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  opacity: 0.9;
+}
+
+.trinted-ignore-overlay::after {
+  content: '⊘';
+  color: #9ca3af;
+}
+
+/* ── Blocked item overlay (anti-filter) ───────────────────── */
+.trinted-blocked-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(220, 220, 220, 0.92);
+  pointer-events: none;
+  border-radius: 4px;
 }
 
 /* ── Tracked item ring ────────────────────────────────────── */
@@ -82,8 +97,6 @@
   border-radius: 0 0 0 6px;
 }
 
-/* Use the card's own class rather than our data attribute to avoid
-   triggering a React hydration mismatch. */
 .feed-grid__item:hover .trinted-menu-wrap {
   display: flex;
 }
@@ -110,6 +123,46 @@
 .trinted-menu-btn:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* ── Brand rating bar ─────────────────────────────────────── */
+.trinted-brand-rating-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.93);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 11px;
+}
+
+.trinted-brand-rating-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #374151;
+  font-size: 10px;
+}
+
+.trinted-star-btn {
+  background: none;
+  border: none;
+  padding: 1px 2px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  color: #f59e0b;
+  transition: transform 0.1s;
+}
+
+.trinted-star-btn:hover {
+  transform: scale(1.25);
 }
 
 /* ── Filter preset bar ────────────────────────────────────── */
