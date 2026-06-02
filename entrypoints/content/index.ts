@@ -147,7 +147,7 @@ function processCard(
   }
 
   const slotHandle = overlay.getOrCreateSlot(cardEl);
-  checkPriceChange(cardEl, data, cache.trackedItems, cache.settings);
+  checkPriceChange(slotHandle, data, cache.trackedItems, cache.settings, styles);
   attachIgnoreButton(slotHandle, data, cache, cardEl);
   attachItemMenu(slotHandle, data, cache, cardEl);
 

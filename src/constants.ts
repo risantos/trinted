@@ -10,8 +10,10 @@ export const STORAGE_KEYS = {
 } as const;
 
 export const SELECTORS = {
-  CATALOG_CONTAINER: '[data-testid="catalog-items-list"], .feed-grid',
-  ITEM_CARD: '[data-testid="catalog-item"], .feed-grid__item',
+  // Both the catalog grid and homepage block grid are supported.
+  CATALOG_CONTAINER: '[data-testid="catalog-items-list"], .feed-grid, [data-testid="homepage-blocks"], .homepage-blocks',
+  // Both layouts share data-testid="grid-item" on the card root element.
+  ITEM_CARD: '[data-testid="grid-item"]',
   CARD_LINK: 'a[href*="/items/"]',
   CARD_PRICE: '[data-testid$="--price-text"], [data-testid="price"], .ItemBox_price__',
   CARD_BRAND: '[data-testid$="--description-title"], [data-testid="brand-title"], .ItemBox_brand__',
