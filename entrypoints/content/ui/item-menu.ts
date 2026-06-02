@@ -34,7 +34,6 @@ export function attachIgnoreButton(cardEl: Element, itemData: ItemData, cache: C
     cardEl.dispatchEvent(new CustomEvent('trinted:reprocess', { bubbles: true }));
   });
 
-  (cardEl as HTMLElement).style.position = 'relative';
   cardEl.appendChild(btn);
 }
 
@@ -115,6 +114,5 @@ export function attachItemMenu(cardEl: Element, itemData: ItemData, cache: Conte
     wrap.appendChild(btn);
   }
 
-  (cardEl as HTMLElement).style.position = 'relative';
   cardEl.appendChild(wrap);
 }

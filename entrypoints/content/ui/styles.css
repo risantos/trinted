@@ -1,3 +1,11 @@
+/* Establish a positioning context on the card root via CSS rather than
+   setting style.position = 'relative' in JavaScript. Mutating inline style
+   attributes on React-managed elements causes hydration error 418 because
+   the server-rendered HTML has no style attribute, but the client DOM does. */
+.feed-grid__item {
+  position: relative;
+}
+
 /* ── Tracked item ring ────────────────────────────────────── */
 .trinted-tracked {
   outline: 2px solid #6366f1;
@@ -25,8 +33,6 @@
 }
 
 /* ── Quick-ignore button ──────────────────────────────────── */
-/* Appended directly to .feed-grid__item — never inside a     */
-/* React-managed sub-element, so React can't remove it.       */
 .trinted-ignore-btn {
   position: absolute;
   top: 6px;

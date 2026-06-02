@@ -4,7 +4,7 @@ export default defineConfig({
   manifest: {
     name: 'Trinted',
     description: 'Power tools for Vinted: ignore items, track prices, filter presets, anti-filters.',
-    version: '0.1.3',
+    version: '0.1.4',
     permissions: ['storage', 'tabs', 'activeTab'],
     host_permissions: ['https://*.vinted.pt/*'],
     action: {

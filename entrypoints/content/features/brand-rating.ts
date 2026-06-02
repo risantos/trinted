@@ -120,6 +120,5 @@ export function attachBrandRatingBar(
 
   renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined);
 
-  (cardEl as HTMLElement).style.position = 'relative';
   cardEl.appendChild(bar);
 }
