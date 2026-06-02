@@ -4,12 +4,12 @@ import { SELECTORS, DEFAULT_SETTINGS, DEFAULT_ANTI_FILTERS, DEFAULT_BRAND_RATING
 import { isCatalogPage, isItemPage } from '../../src/utils/url';
 import { extract } from './extractor';
 import { createCatalogObserver } from './observer';
-import { applyIgnore } from './features/ignore';
-import { isBlocked, applyAntiFilter } from './features/anti-filter';
+import { isBlocked } from './features/anti-filter';
 import { checkPriceChange } from './features/price-tracker';
 import { attachBrandRatingBar } from './features/brand-rating';
 import { injectPresetBar, removePresetBar } from './features/filter-presets';
 import { attachItemMenu, attachIgnoreButton } from './ui/item-menu';
+import { StyleInjector } from './ui/style-injector';
 import type { AntiFiltersModel, BrandRatingsModel, ContentCache, FilterPresetModel } from '../../src/types';
 
 export default defineContentScript({
@@ -19,15 +19,22 @@ export default defineContentScript({
 
   async main(ctx) {
     const cache = await loadCache();
-
-    // WeakSet replaces data-trinted-processed attribute — avoids React hydration
-    // mismatches caused by mutating attributes on React-managed DOM nodes.
     const processedElements = new WeakSet<Element>();
+
+    // StyleInjector writes CSS rules into document.head — zero DOM mutations
+    // inside React's tree, so React's reconciler never sees our changes.
+    const styles = new StyleInjector();
+
+    // Pre-populate CSS for items already in storage on startup
+    for (const id of cache.ignoredItems.keys()) styles.setIgnored(id);
 
     browser.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
       if (changes[STORAGE_KEYS.SETTINGS]) cache.settings = { ...DEFAULT_SETTINGS, ...(changes[STORAGE_KEYS.SETTINGS].newValue ?? {}) };
-      if (changes[STORAGE_KEYS.IGNORED_ITEMS]) cache.ignoredItems = new Map(Object.entries(changes[STORAGE_KEYS.IGNORED_ITEMS].newValue ?? {}));
+      if (changes[STORAGE_KEYS.IGNORED_ITEMS]) {
+        cache.ignoredItems = new Map(Object.entries(changes[STORAGE_KEYS.IGNORED_ITEMS].newValue ?? {}));
+        for (const id of cache.ignoredItems.keys()) styles.setIgnored(id);
+      }
       if (changes[STORAGE_KEYS.TRACKED_ITEMS]) cache.trackedItems = new Map(Object.entries(changes[STORAGE_KEYS.TRACKED_ITEMS].newValue ?? {}));
       if (changes[STORAGE_KEYS.BRAND_RATINGS]) cache.brandRatings = (changes[STORAGE_KEYS.BRAND_RATINGS].newValue ?? DEFAULT_BRAND_RATINGS) as BrandRatingsModel;
       if (changes[STORAGE_KEYS.FILTER_PRESETS]) {
@@ -46,13 +53,13 @@ export default defineContentScript({
       const card = (e.target as Element).closest(SELECTORS.ITEM_CARD);
       if (card) {
         processedElements.delete(card);
-        processCard(card, processedElements, cache);
+        processCard(card, processedElements, cache, styles);
       }
     });
 
     const run = () => {
-      processExistingCards(processedElements, cache);
-      const disconnect = createCatalogObserver(cards => cards.forEach(c => processCard(c, processedElements, cache)));
+      processExistingCards(processedElements, cache, styles);
+      const disconnect = createCatalogObserver(cards => cards.forEach(c => processCard(c, processedElements, cache, styles)));
 
       if (isCatalogPage(location.href)) {
         injectPresetBar(cache.filterPresets, SELECTORS.CATALOG_CONTAINER);
@@ -65,11 +72,7 @@ export default defineContentScript({
     };
 
     run();
-
-    watchNavigation(ctx, () => {
-      removePresetBar();
-      run();
-    });
+    watchNavigation(ctx, () => { removePresetBar(); run(); });
   },
 });
 
@@ -95,31 +98,28 @@ async function loadCache(): Promise<ContentCache> {
   };
 }
 
-function processExistingCards(processedElements: WeakSet<Element>, cache: ContentCache): void {
+function processExistingCards(processedElements: WeakSet<Element>, cache: ContentCache, styles: StyleInjector): void {
   const cards = document.querySelectorAll(SELECTORS.ITEM_CARD);
   console.log('[Trinted] processExistingCards: found', cards.length, 'cards');
-  cards.forEach(card => processCard(card, processedElements, cache));
+  cards.forEach(card => processCard(card, processedElements, cache, styles));
 }
 
-function processCard(cardEl: Element, processedElements: WeakSet<Element>, cache: ContentCache): void {
+function processCard(cardEl: Element, processedElements: WeakSet<Element>, cache: ContentCache, styles: StyleInjector): void {
   if (processedElements.has(cardEl)) return;
   processedElements.add(cardEl);
 
   const data = extract(cardEl);
-  if (!data) {
-    console.log('[Trinted] processCard: extract() returned null for', cardEl);
-    return;
-  }
+  if (!data) return;
 
   console.log('[Trinted] processCard: processing item', data.id);
 
   if (isBlocked(data, cache.antiFilters)) {
-    applyAntiFilter(cardEl);
+    styles.setBlocked(data.id);
     return;
   }
 
   if (cache.ignoredItems.has(data.id)) {
-    applyIgnore(cardEl);
+    styles.setIgnored(data.id);
     return;
   }
 
@@ -135,10 +135,8 @@ function watchNavigation(ctx: { onInvalidated: (fn: () => void) => void }, onNav
     orig(...args);
     onNavigate();
   };
-
   const onPop = () => onNavigate();
   window.addEventListener('popstate', onPop);
-
   ctx.onInvalidated(() => {
     history.pushState = orig;
     window.removeEventListener('popstate', onPop);
@@ -155,11 +153,7 @@ function handleMessage(
 
   if (msg.type === 'GET_PAGE_CONTEXT') {
     const onItem = isItemPage(location.href);
-    if (!onItem) {
-      sendResponse({ page: 'catalog' });
-      return;
-    }
-
+    if (!onItem) { sendResponse({ page: 'catalog' }); return; }
     const itemSection = document.querySelector('[data-testid="item-page"], main, #item-page');
     const data = itemSection ? extract(itemSection) : null;
     sendResponse({ page: 'item', item: data });

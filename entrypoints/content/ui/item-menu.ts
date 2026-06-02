@@ -1,4 +1,4 @@
-import { CSS_CLASSES, SELECTORS } from '../../../src/constants';
+import { CSS_CLASSES } from '../../../src/constants';
 import {
   addIgnoredItem,
   addTrackedItem,
@@ -11,6 +11,11 @@ const IGNORE_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24
   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.68L5.68 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.68L18.32 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z"/>
 </svg>`;
 
+/**
+ * Appends the ignore button directly to cardEl (not into any React-managed
+ * sub-element). React's reconciler only removes nodes it created in its fiber
+ * tree — our appended div is invisible to it and survives re-renders.
+ */
 export function attachIgnoreButton(cardEl: Element, itemData: ItemData, cache: ContentCache): void {
   if (cardEl.querySelector(`.${CSS_CLASSES.IGNORE_BTN}`)) return;
 
@@ -29,17 +34,8 @@ export function attachIgnoreButton(cardEl: Element, itemData: ItemData, cache: C
     cardEl.dispatchEvent(new CustomEvent('trinted:reprocess', { bubbles: true }));
   });
 
-  const favouriteBtn = cardEl.querySelector(SELECTORS.CARD_FAVOURITE);
-  const container = favouriteBtn?.parentElement ?? null;
-
-  if (container) {
-    container.insertBefore(btn, favouriteBtn);
-    console.log('[Trinted] ignore button attached next to favourite for item', itemData.id);
-  } else {
-    (cardEl as HTMLElement).style.position = 'relative';
-    cardEl.appendChild(btn);
-    console.log('[Trinted] ignore button attached to card (favourite container not found) for item', itemData.id);
-  }
+  (cardEl as HTMLElement).style.position = 'relative';
+  cardEl.appendChild(btn);
 }
 
 interface MenuAction {

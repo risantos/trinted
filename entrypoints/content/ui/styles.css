@@ -1,35 +1,3 @@
-/* ── Ignored item overlay ─────────────────────────────────── */
-/* Overlay approach: append a child div rather than mutating   */
-/* React's element attributes. React only removes fiber-tree   */
-/* nodes it created — our appended div survives reconciliation.*/
-.trinted-ignore-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: rgba(240, 240, 240, 0.88);
-  pointer-events: none;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.trinted-ignore-overlay::after {
-  content: '⊘';
-  font-size: 28px;
-  color: #9ca3af;
-}
-
-/* ── Blocked item overlay (anti-filter) ───────────────────── */
-.trinted-blocked-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: rgba(220, 220, 220, 0.92);
-  pointer-events: none;
-  border-radius: 4px;
-}
-
 /* ── Tracked item ring ────────────────────────────────────── */
 .trinted-tracked {
   outline: 2px solid #6366f1;
@@ -56,29 +24,42 @@
   display: block;
 }
 
-/* ── Quick-ignore button (sits above the native favourite) ── */
+/* ── Quick-ignore button ──────────────────────────────────── */
+/* Appended directly to .feed-grid__item — never inside a     */
+/* React-managed sub-element, so React can't remove it.       */
 .trinted-ignore-btn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 15;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #6b7280;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: white;
-  border: none;
-  cursor: pointer;
-  color: #6b7280;
-  padding: 4px 6px;
-  transition: color 0.15s, background 0.15s;
-  border-radius: 4px 4px 0 0;
-  width: 100%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.feed-grid__item:hover .trinted-ignore-btn {
+  opacity: 1;
 }
 
 .trinted-ignore-btn:hover {
-  color: #dc2626;
-  background: #fef2f2;
+  background: #dc2626;
+  color: #fff;
 }
 
 .trinted-ignore-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   display: block;
 }
 
