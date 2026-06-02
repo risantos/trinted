@@ -1,4 +1,4 @@
-import { CSS_CLASSES, SELECTORS } from '../../../src/constants';
+import { CSS_CLASSES } from '../../../src/constants';
 import { setBrandRating, removeBrandRating } from '../../../src/storage/index';
 import { RATING_COLORS } from '../ui/style-injector';
 import type { SlotHandle } from '../ui/card-overlay';
@@ -6,9 +6,11 @@ import type { BrandRatingsModel, StarRating } from '../../../src/types';
 
 const STARS = [1, 2, 3, 4, 5] as const;
 
+const HAS_RATING_CLASS = `${CSS_CLASSES.BRAND_RATING_BAR}--has-rating`;
+
 function applyRatingColor(bar: HTMLElement, rating: StarRating | undefined): void {
-  // Remove any existing rating color class
   bar.style.removeProperty('border-color');
+  bar.classList.toggle(HAS_RATING_CLASS, !!rating);
   if (rating) bar.style.borderColor = RATING_COLORS[rating];
 }
 
@@ -130,7 +132,7 @@ function renderBar(
 
 export function attachBrandRatingBar(
   { slot, bindHover }: SlotHandle,
-  cardEl: Element,
+  _cardEl: Element,
   brand: string,
   brandRatings: BrandRatingsModel,
   onBlockBrand: () => Promise<void>,
@@ -140,21 +142,8 @@ export function attachBrandRatingBar(
 
   const bar = document.createElement('div');
   bar.className = CSS_CLASSES.BRAND_RATING_BAR;
-
-  const brandEl = cardEl.querySelector(SELECTORS.CARD_BRAND) as HTMLElement | null;
-  const cardRect = (cardEl as HTMLElement).getBoundingClientRect();
-
-  if (brandEl) {
-    const brandRect = brandEl.getBoundingClientRect();
-    bar.style.top = `${brandRect.top - cardRect.top}px`;
-    bar.style.height = `${brandRect.height}px`;
-  } else {
-    const summaryEl = cardEl.querySelector(SELECTORS.CARD_SUMMARY) as HTMLElement | null;
-    if (summaryEl) {
-      const summaryRect = summaryEl.getBoundingClientRect();
-      bar.style.top = `${summaryRect.top - cardRect.top + 2}px`;
-    }
-  }
+  // Positioning is handled entirely by CSS (top: 100% places bar below the card).
+  // No JS measurement needed.
 
   renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined, onBlockBrand, onRatingChange);
 

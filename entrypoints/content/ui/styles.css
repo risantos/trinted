@@ -128,29 +128,37 @@
 }
 
 /* ── Brand rating bar ─────────────────────────────────────── */
-/* top/height are set inline to align with the brand name text row.
-   right: 0 anchors it to the right edge of the slot (card). */
+/* top: 100% places the bar exactly below the card (slot's bottom edge).
+   The slot's overflow is visible so the bar extends into the grid gap. */
 .trinted-brand-rating-bar {
   position: absolute;
+  top: 100%;
+  left: 0;
   right: 0;
   display: none;
   align-items: center;
   gap: 1px;
-  padding: 1px 4px;
-  background: rgba(255, 255, 255, 0.95);
+  padding: 2px 5px;
+  background: rgba(255, 255, 255, 0.97);
   border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 3px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
   transition: background 0.15s;
   white-space: nowrap;
+  font-size: 11px;
 }
 
+/* Always visible when a rating has been saved */
+.trinted-brand-rating-bar--has-rating {
+  display: flex;
+}
+
+/* Also show on hover (covers the unrated state) */
 .trinted-slot--hover .trinted-brand-rating-bar {
   display: flex;
 }
 
-/* Border color is applied inline via RATING_COLORS when a rating exists.
-   In edit mode, add a subtle amber tint on top of that. */
 .trinted-brand-rating-bar--editing {
   background: rgba(254, 252, 232, 0.97);
 }
