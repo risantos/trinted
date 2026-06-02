@@ -10,6 +10,7 @@ import { attachBrandRatingBar } from './features/brand-rating';
 import { injectPresetBar, removePresetBar } from './features/filter-presets';
 import { attachItemMenu, attachIgnoreButton } from './ui/item-menu';
 import { StyleInjector } from './ui/style-injector';
+import { CardOverlay } from './ui/card-overlay';
 import type { AntiFiltersModel, BrandRatingsModel, ContentCache, FilterPresetModel } from '../../src/types';
 
 export default defineContentScript({
@@ -20,12 +21,9 @@ export default defineContentScript({
   async main(ctx) {
     const cache = await loadCache();
     const processedElements = new WeakSet<Element>();
-
-    // StyleInjector writes CSS rules into document.head — zero DOM mutations
-    // inside React's tree, so React's reconciler never sees our changes.
     const styles = new StyleInjector();
+    const overlay = new CardOverlay();
 
-    // Pre-populate CSS for items already in storage on startup
     for (const id of cache.ignoredItems.keys()) styles.setIgnored(id);
 
     browser.storage.onChanged.addListener((changes, area) => {
@@ -53,13 +51,15 @@ export default defineContentScript({
       const card = (e.target as Element).closest(SELECTORS.ITEM_CARD);
       if (card) {
         processedElements.delete(card);
-        processCard(card, processedElements, cache, styles);
+        processCard(card, processedElements, cache, styles, overlay);
       }
     });
 
     const run = () => {
-      processExistingCards(processedElements, cache, styles);
-      const disconnect = createCatalogObserver(cards => cards.forEach(c => processCard(c, processedElements, cache, styles)));
+      processExistingCards(processedElements, cache, styles, overlay);
+      const disconnect = createCatalogObserver(cards =>
+        cards.forEach(c => processCard(c, processedElements, cache, styles, overlay))
+      );
 
       if (isCatalogPage(location.href)) {
         injectPresetBar(cache.filterPresets, SELECTORS.CATALOG_CONTAINER);
@@ -68,6 +68,7 @@ export default defineContentScript({
       ctx.onInvalidated(() => {
         disconnect();
         removePresetBar();
+        overlay.teardown();
       });
     };
 
@@ -98,35 +99,53 @@ async function loadCache(): Promise<ContentCache> {
   };
 }
 
-function processExistingCards(processedElements: WeakSet<Element>, cache: ContentCache, styles: StyleInjector): void {
+function processExistingCards(
+  processedElements: WeakSet<Element>,
+  cache: ContentCache,
+  styles: StyleInjector,
+  overlay: CardOverlay,
+): void {
   const cards = document.querySelectorAll(SELECTORS.ITEM_CARD);
   console.log('[Trinted] processExistingCards: found', cards.length, 'cards');
-  cards.forEach(card => processCard(card, processedElements, cache, styles));
+  cards.forEach(card => processCard(card, processedElements, cache, styles, overlay));
 }
 
-function processCard(cardEl: Element, processedElements: WeakSet<Element>, cache: ContentCache, styles: StyleInjector): void {
+function processCard(
+  cardEl: Element,
+  processedElements: WeakSet<Element>,
+  cache: ContentCache,
+  styles: StyleInjector,
+  overlay: CardOverlay,
+): void {
   if (processedElements.has(cardEl)) return;
   processedElements.add(cardEl);
 
   const data = extract(cardEl);
   if (!data) return;
 
-  console.log('[Trinted] processCard: processing item', data.id);
+  console.log('[Trinted] processCard: item', data.id, '| brand:', data.brand, '| price:', data.priceRaw);
 
   if (isBlocked(data, cache.antiFilters)) {
     styles.setBlocked(data.id);
+    overlay.hideSlot(cardEl);
     return;
   }
 
   if (cache.ignoredItems.has(data.id)) {
     styles.setIgnored(data.id);
+    overlay.hideSlot(cardEl);
     return;
   }
 
+  const slotHandle = overlay.getOrCreateSlot(cardEl);
   checkPriceChange(cardEl, data, cache.trackedItems, cache.settings);
-  attachIgnoreButton(cardEl, data, cache);
-  attachItemMenu(cardEl, data, cache);
-  if (data.brand) attachBrandRatingBar(cardEl, data.brand, cache.brandRatings);
+  attachIgnoreButton(slotHandle, data, cache, cardEl);
+  attachItemMenu(slotHandle, data, cache, cardEl);
+
+  if (data.brand) {
+    console.log('[Trinted] attachBrandRatingBar: brand =', data.brand);
+    attachBrandRatingBar(slotHandle, cardEl, data.brand, cache.brandRatings);
+  }
 }
 
 function watchNavigation(ctx: { onInvalidated: (fn: () => void) => void }, onNavigate: () => void): void {

@@ -5,19 +5,20 @@ import {
   addBrandRule,
   addSellerRule,
 } from '../../../src/storage/index';
+import type { SlotHandle } from './card-overlay';
 import type { ContentCache, ItemData } from '../../../src/types';
 
 const IGNORE_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.68L5.68 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.68L18.32 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z"/>
 </svg>`;
 
-/**
- * Appends the ignore button directly to cardEl (not into any React-managed
- * sub-element). React's reconciler only removes nodes it created in its fiber
- * tree — our appended div is invisible to it and survives re-renders.
- */
-export function attachIgnoreButton(cardEl: Element, itemData: ItemData, cache: ContentCache): void {
-  if (cardEl.querySelector(`.${CSS_CLASSES.IGNORE_BTN}`)) return;
+export function attachIgnoreButton(
+  { slot, bindHover }: SlotHandle,
+  itemData: ItemData,
+  cache: ContentCache,
+  cardEl: Element,
+): void {
+  if (slot.querySelector(`.${CSS_CLASSES.IGNORE_BTN}`)) return;
 
   const btn = document.createElement('button');
   btn.className = CSS_CLASSES.IGNORE_BTN;
@@ -34,7 +35,8 @@ export function attachIgnoreButton(cardEl: Element, itemData: ItemData, cache: C
     cardEl.dispatchEvent(new CustomEvent('trinted:reprocess', { bubbles: true }));
   });
 
-  cardEl.appendChild(btn);
+  bindHover(btn);
+  slot.appendChild(btn);
 }
 
 interface MenuAction {
@@ -43,9 +45,14 @@ interface MenuAction {
   onClick: () => Promise<void>;
 }
 
-export function attachItemMenu(cardEl: Element, itemData: ItemData, cache: ContentCache): void {
+export function attachItemMenu(
+  { slot, bindHover }: SlotHandle,
+  itemData: ItemData,
+  cache: ContentCache,
+  cardEl: Element,
+): void {
   if (!cache.settings.showItemMenu) return;
-  if (cardEl.querySelector(`.${CSS_CLASSES.MENU_WRAP}`)) return;
+  if (slot.querySelector(`.${CSS_CLASSES.MENU_WRAP}`)) return;
 
   const wrap = document.createElement('div');
   wrap.className = CSS_CLASSES.MENU_WRAP;
@@ -114,5 +121,6 @@ export function attachItemMenu(cardEl: Element, itemData: ItemData, cache: Conte
     wrap.appendChild(btn);
   }
 
-  cardEl.appendChild(wrap);
+  bindHover(wrap);
+  slot.appendChild(wrap);
 }

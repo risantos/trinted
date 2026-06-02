@@ -1,5 +1,6 @@
 import { CSS_CLASSES, SELECTORS } from '../../../src/constants';
 import { setBrandRating, removeBrandRating } from '../../../src/storage/index';
+import type { SlotHandle } from '../ui/card-overlay';
 import type { BrandRatingsModel, StarRating } from '../../../src/types';
 
 const STARS = [1, 2, 3, 4, 5] as const;
@@ -17,7 +18,6 @@ function renderBar(
 
   const displayRating = editMode ? pendingRating : savedRating;
 
-  // ── Clear button ── (left of star 1) ──────────────────────
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
   clearBtn.className = 'trinted-rating-action-btn';
@@ -34,7 +34,6 @@ function renderBar(
   });
   bar.appendChild(clearBtn);
 
-  // ── Star buttons ───────────────────────────────────────────
   const starBtns: HTMLButtonElement[] = [];
 
   for (const n of STARS) {
@@ -57,8 +56,6 @@ function renderBar(
         e.stopPropagation();
         renderBar(bar, brand, savedRating, brandRatings, true, n as StarRating);
       });
-
-      // Hover preview: light up stars 1–n on hover, restore on mouse leave
       star.addEventListener('mouseover', () => {
         starBtns.forEach((s, i) => { s.textContent = i < n ? '★' : '☆'; });
       });
@@ -70,7 +67,6 @@ function renderBar(
     bar.appendChild(star);
   }
 
-  // ── Edit / Confirm button ── (right of star 5) ─────────────
   const actionBtn = document.createElement('button');
   actionBtn.type = 'button';
   actionBtn.className = 'trinted-rating-action-btn';
@@ -104,21 +100,25 @@ function renderBar(
 }
 
 export function attachBrandRatingBar(
+  { slot, bindHover }: SlotHandle,
   cardEl: Element,
   brand: string,
   brandRatings: BrandRatingsModel,
 ): void {
-  if (cardEl.querySelector(`.${CSS_CLASSES.BRAND_RATING_BAR}`)) return;
+  if (slot.querySelector(`.${CSS_CLASSES.BRAND_RATING_BAR}`)) return;
 
   const bar = document.createElement('div');
   bar.className = CSS_CLASSES.BRAND_RATING_BAR;
 
-  // Position the bar at the image/summary boundary using the rendered summary height.
+  // Read summary height from the React element (read-only, never mutates)
   const summaryEl = cardEl.querySelector(SELECTORS.CARD_SUMMARY) as HTMLElement | null;
   const summaryHeight = summaryEl?.offsetHeight ?? 85;
   bar.style.bottom = `${summaryHeight}px`;
 
+  console.log('[Trinted] attachBrandRatingBar:', brand, '| bottom:', summaryHeight);
+
   renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined);
 
-  cardEl.appendChild(bar);
+  bindHover(bar);
+  slot.appendChild(bar);
 }
