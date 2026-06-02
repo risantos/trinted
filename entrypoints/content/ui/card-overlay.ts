@@ -81,8 +81,11 @@ export class CardOverlay {
   }
 
   updatePositions(): void {
+    // Sync ALL slots, including hidden ones — a slot may have been hidden because
+    // getBoundingClientRect() returned zero at creation time (layout not yet settled).
+    // Re-syncing gives it a second chance to appear once the card is laid out.
     for (const [cardEl, { slot }] of this.slots) {
-      if (!slot.hidden) this.syncSlot(cardEl, slot);
+      this.syncSlot(cardEl, slot);
     }
   }
 

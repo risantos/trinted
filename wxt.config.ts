@@ -4,7 +4,7 @@ export default defineConfig({
   manifest: {
     name: 'Trinted',
     description: 'Power tools for Vinted: ignore items, track prices, filter presets, anti-filters.',
-    version: '0.1.4',
+    version: '0.1.5',
     permissions: ['storage', 'tabs', 'activeTab'],
     host_permissions: ['https://*.vinted.pt/*'],
     action: {
@@ -23,10 +23,5 @@ export default defineConfig({
       48: 'icon/48.png',
       128: 'icon/128.png'
     }
-    // },
-    // webExt: {
-    //   binaries: {
-    //     chrome: '/Applications/Google Chrome.app'
-    //   }
   }
 });

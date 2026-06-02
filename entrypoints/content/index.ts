@@ -62,6 +62,12 @@ export default defineContentScript({
         cards.forEach(c => processCard(c, processedElements, cache, styles, overlay))
       );
 
+      // Re-sync slot positions after layout settles — image loading causes cards
+      // to shift after document_idle, and initial getBoundingClientRect() may be zero
+      // for cards not yet painted. Two passes cover slow and fast connections.
+      setTimeout(() => overlay.updatePositions(), 300);
+      setTimeout(() => overlay.updatePositions(), 1200);
+
       if (isCatalogPage(location.href)) {
         injectPresetBar(cache.filterPresets, SELECTORS.CATALOG_CONTAINER);
       }
