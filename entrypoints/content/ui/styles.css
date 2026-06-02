@@ -133,7 +133,7 @@
 .trinted-brand-rating-bar {
   position: absolute;
   right: 0;
-  display: flex;
+  display: none;
   align-items: center;
   gap: 1px;
   padding: 1px 4px;
@@ -143,6 +143,10 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   transition: background 0.15s;
   white-space: nowrap;
+}
+
+.trinted-slot--hover .trinted-brand-rating-bar {
+  display: flex;
 }
 
 .trinted-brand-rating-bar--editing {
