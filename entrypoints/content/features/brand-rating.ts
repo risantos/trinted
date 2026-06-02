@@ -12,28 +12,45 @@ function renderBar(
   brandRatings: BrandRatingsModel,
   editMode: boolean,
   pendingRating: StarRating | undefined,
+  onBlockBrand: () => void,
 ): void {
   bar.innerHTML = '';
   bar.classList.toggle('trinted-brand-rating-bar--editing', editMode);
 
   const displayRating = editMode ? pendingRating : savedRating;
 
+  // ── 🚫 Block brand ─────────────────────────────────────────
+  const blockBtn = document.createElement('button');
+  blockBtn.type = 'button';
+  blockBtn.className = 'trinted-rating-action-btn';
+  blockBtn.textContent = '🚫';
+  blockBtn.title = `Block brand "${brand}" — hide all its items`;
+  blockBtn.setAttribute('aria-label', blockBtn.title);
+  blockBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    onBlockBrand();
+  });
+  bar.appendChild(blockBtn);
+
+  // ── ✕ Clear rating ─────────────────────────────────────────
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
   clearBtn.className = 'trinted-rating-action-btn';
   clearBtn.textContent = '✕';
   clearBtn.title = 'Clear brand rating';
   clearBtn.setAttribute('aria-label', 'Clear brand rating');
-  clearBtn.disabled = !savedRating;
+  clearBtn.disabled = !savedRating && !pendingRating;
   clearBtn.addEventListener('click', async e => {
     e.preventDefault();
     e.stopPropagation();
     await removeBrandRating(brand);
     delete brandRatings[brand.toLowerCase()];
-    renderBar(bar, brand, undefined, brandRatings, false, undefined);
+    renderBar(bar, brand, undefined, brandRatings, false, undefined, onBlockBrand);
   });
   bar.appendChild(clearBtn);
 
+  // ── ☆ Star buttons ─────────────────────────────────────────
   const starBtns: HTMLButtonElement[] = [];
 
   for (const n of STARS) {
@@ -45,7 +62,7 @@ function renderBar(
     star.title = editMode
       ? `Rate "${brand}": ${n} star${n > 1 ? 's' : ''}`
       : savedRating
-        ? `"${brand}" rated ${savedRating} star${savedRating > 1 ? 's' : ''} — click ✏ to edit`
+        ? `"${brand}": ${savedRating}★ — click ✏ to edit`
         : `Rate "${brand}"`;
     star.setAttribute('aria-label', star.title);
     starBtns.push(star);
@@ -54,7 +71,7 @@ function renderBar(
       star.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
-        renderBar(bar, brand, savedRating, brandRatings, true, n as StarRating);
+        renderBar(bar, brand, savedRating, brandRatings, true, n as StarRating, onBlockBrand);
       });
       star.addEventListener('mouseover', () => {
         starBtns.forEach((s, i) => { s.textContent = i < n ? '★' : '☆'; });
@@ -67,6 +84,7 @@ function renderBar(
     bar.appendChild(star);
   }
 
+  // ── ✏ / ✓ Edit / Confirm ───────────────────────────────────
   const actionBtn = document.createElement('button');
   actionBtn.type = 'button';
   actionBtn.className = 'trinted-rating-action-btn';
@@ -83,7 +101,7 @@ function renderBar(
         await setBrandRating(brand, ratingToSave);
         brandRatings[brand.toLowerCase()] = ratingToSave;
       }
-      renderBar(bar, brand, ratingToSave, brandRatings, false, undefined);
+      renderBar(bar, brand, ratingToSave, brandRatings, false, undefined, onBlockBrand);
     });
   } else {
     actionBtn.textContent = '✏';
@@ -92,7 +110,7 @@ function renderBar(
     actionBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
-      renderBar(bar, brand, savedRating, brandRatings, true, savedRating);
+      renderBar(bar, brand, savedRating, brandRatings, true, savedRating, onBlockBrand);
     });
   }
 
@@ -104,20 +122,32 @@ export function attachBrandRatingBar(
   cardEl: Element,
   brand: string,
   brandRatings: BrandRatingsModel,
+  onBlockBrand: () => void,
 ): void {
   if (slot.querySelector(`.${CSS_CLASSES.BRAND_RATING_BAR}`)) return;
 
   const bar = document.createElement('div');
   bar.className = CSS_CLASSES.BRAND_RATING_BAR;
 
-  // Read summary height from the React element (read-only, never mutates)
-  const summaryEl = cardEl.querySelector(SELECTORS.CARD_SUMMARY) as HTMLElement | null;
-  const summaryHeight = summaryEl?.offsetHeight ?? 85;
-  bar.style.bottom = `${summaryHeight}px`;
+  // Position the bar at the same vertical level as the brand name element.
+  // getBoundingClientRect() differences are scroll-invariant so we compute once.
+  const brandEl = cardEl.querySelector(SELECTORS.CARD_BRAND) as HTMLElement | null;
+  const cardRect = (cardEl as HTMLElement).getBoundingClientRect();
 
-  console.log('[Trinted] attachBrandRatingBar:', brand, '| bottom:', summaryHeight);
+  if (brandEl) {
+    const brandRect = brandEl.getBoundingClientRect();
+    bar.style.top = `${brandRect.top - cardRect.top}px`;
+    bar.style.height = `${brandRect.height}px`;
+  } else {
+    // Fallback: top of the summary section
+    const summaryEl = cardEl.querySelector(SELECTORS.CARD_SUMMARY) as HTMLElement | null;
+    if (summaryEl) {
+      const summaryRect = summaryEl.getBoundingClientRect();
+      bar.style.top = `${summaryRect.top - cardRect.top + 2}px`;
+    }
+  }
 
-  renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined);
+  renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined, onBlockBrand);
 
   bindHover(bar);
   slot.appendChild(bar);

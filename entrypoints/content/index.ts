@@ -5,6 +5,7 @@ import { isCatalogPage, isItemPage } from '../../src/utils/url';
 import { extract } from './extractor';
 import { createCatalogObserver } from './observer';
 import { isBlocked } from './features/anti-filter';
+import { addBrandRule } from '../../src/storage/index';
 import { checkPriceChange } from './features/price-tracker';
 import { attachBrandRatingBar } from './features/brand-rating';
 import { injectPresetBar, removePresetBar } from './features/filter-presets';
@@ -143,8 +144,14 @@ function processCard(
   attachItemMenu(slotHandle, data, cache, cardEl);
 
   if (data.brand) {
-    console.log('[Trinted] attachBrandRatingBar: brand =', data.brand);
-    attachBrandRatingBar(slotHandle, cardEl, data.brand, cache.brandRatings);
+    const brand = data.brand;
+    attachBrandRatingBar(slotHandle, cardEl, brand, cache.brandRatings, async () => {
+      await addBrandRule({ value: brand, matchType: 'contains' });
+      cache.antiFilters.brands.push({ value: brand, matchType: 'contains' });
+      document.querySelectorAll(SELECTORS.ITEM_CARD).forEach(card => {
+        card.dispatchEvent(new CustomEvent('trinted:reprocess', { bubbles: true }));
+      });
+    });
   }
 }
 

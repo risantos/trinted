@@ -128,18 +128,21 @@
 }
 
 /* ── Brand rating bar ─────────────────────────────────────── */
-/* bottom is set via inline style from the card's summary height. */
+/* top/height are set inline to align with the brand name text row.
+   right: 0 anchors it to the right edge of the slot (card). */
 .trinted-brand-rating-bar {
   position: absolute;
-  left: 0;
   right: 0;
   display: flex;
   align-items: center;
   gap: 1px;
-  padding: 3px 5px;
-  background: rgba(255, 255, 255, 0.93);
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-  transition: background 0.15s, border-color 0.15s;
+  padding: 1px 4px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: background 0.15s;
+  white-space: nowrap;
 }
 
 .trinted-brand-rating-bar--editing {
