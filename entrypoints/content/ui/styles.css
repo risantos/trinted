@@ -149,9 +149,10 @@
   display: flex;
 }
 
+/* Border color is applied inline via RATING_COLORS when a rating exists.
+   In edit mode, add a subtle amber tint on top of that. */
 .trinted-brand-rating-bar--editing {
   background: rgba(254, 252, 232, 0.97);
-  border-color: rgba(234, 179, 8, 0.35);
 }
 
 .trinted-rating-action-btn {

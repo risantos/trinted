@@ -138,6 +138,14 @@ function processCard(
     return;
   }
 
+  // Apply brand-rating outline via CSS injection (no DOM mutation on React elements)
+  const brandRating = data.brand ? cache.brandRatings[data.brand.toLowerCase()] : undefined;
+  if (brandRating) {
+    styles.setRated(data.id, brandRating);
+  } else {
+    styles.removeRated(data.id);
+  }
+
   const slotHandle = overlay.getOrCreateSlot(cardEl);
   checkPriceChange(cardEl, data, cache.trackedItems, cache.settings);
   attachIgnoreButton(slotHandle, data, cache, cardEl);
@@ -145,13 +153,21 @@ function processCard(
 
   if (data.brand) {
     const brand = data.brand;
-    attachBrandRatingBar(slotHandle, cardEl, brand, cache.brandRatings, async () => {
-      await addBrandRule({ value: brand, matchType: 'contains' });
-      cache.antiFilters.brands.push({ value: brand, matchType: 'contains' });
+
+    const reprocessAll = () => {
       document.querySelectorAll(SELECTORS.ITEM_CARD).forEach(card => {
         card.dispatchEvent(new CustomEvent('trinted:reprocess', { bubbles: true }));
       });
-    });
+    };
+
+    attachBrandRatingBar(slotHandle, cardEl, brand, cache.brandRatings,
+      async () => {
+        await addBrandRule({ value: brand, matchType: 'contains' });
+        cache.antiFilters.brands.push({ value: brand, matchType: 'contains' });
+        reprocessAll();
+      },
+      reprocessAll,
+    );
   }
 }
 

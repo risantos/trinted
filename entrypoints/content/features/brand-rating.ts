@@ -1,9 +1,16 @@
 import { CSS_CLASSES, SELECTORS } from '../../../src/constants';
 import { setBrandRating, removeBrandRating } from '../../../src/storage/index';
+import { RATING_COLORS } from '../ui/style-injector';
 import type { SlotHandle } from '../ui/card-overlay';
 import type { BrandRatingsModel, StarRating } from '../../../src/types';
 
 const STARS = [1, 2, 3, 4, 5] as const;
+
+function applyRatingColor(bar: HTMLElement, rating: StarRating | undefined): void {
+  // Remove any existing rating color class
+  bar.style.removeProperty('border-color');
+  if (rating) bar.style.borderColor = RATING_COLORS[rating];
+}
 
 function renderBar(
   bar: HTMLElement,
@@ -12,10 +19,12 @@ function renderBar(
   brandRatings: BrandRatingsModel,
   editMode: boolean,
   pendingRating: StarRating | undefined,
-  onBlockBrand: () => void,
+  onBlockBrand: () => Promise<void>,
+  onRatingChange: () => void,
 ): void {
   bar.innerHTML = '';
   bar.classList.toggle('trinted-brand-rating-bar--editing', editMode);
+  applyRatingColor(bar, savedRating);
 
   const displayRating = editMode ? pendingRating : savedRating;
 
@@ -46,7 +55,8 @@ function renderBar(
     e.stopPropagation();
     await removeBrandRating(brand);
     delete brandRatings[brand.toLowerCase()];
-    renderBar(bar, brand, undefined, brandRatings, false, undefined, onBlockBrand);
+    renderBar(bar, brand, undefined, brandRatings, false, undefined, onBlockBrand, onRatingChange);
+    onRatingChange();
   });
   bar.appendChild(clearBtn);
 
@@ -71,7 +81,7 @@ function renderBar(
       star.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
-        renderBar(bar, brand, savedRating, brandRatings, true, n as StarRating, onBlockBrand);
+        renderBar(bar, brand, savedRating, brandRatings, true, n as StarRating, onBlockBrand, onRatingChange);
       });
       star.addEventListener('mouseover', () => {
         starBtns.forEach((s, i) => { s.textContent = i < n ? '★' : '☆'; });
@@ -101,7 +111,8 @@ function renderBar(
         await setBrandRating(brand, ratingToSave);
         brandRatings[brand.toLowerCase()] = ratingToSave;
       }
-      renderBar(bar, brand, ratingToSave, brandRatings, false, undefined, onBlockBrand);
+      renderBar(bar, brand, ratingToSave, brandRatings, false, undefined, onBlockBrand, onRatingChange);
+      onRatingChange();
     });
   } else {
     actionBtn.textContent = '✏';
@@ -110,7 +121,7 @@ function renderBar(
     actionBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
-      renderBar(bar, brand, savedRating, brandRatings, true, savedRating, onBlockBrand);
+      renderBar(bar, brand, savedRating, brandRatings, true, savedRating, onBlockBrand, onRatingChange);
     });
   }
 
@@ -122,15 +133,14 @@ export function attachBrandRatingBar(
   cardEl: Element,
   brand: string,
   brandRatings: BrandRatingsModel,
-  onBlockBrand: () => void,
+  onBlockBrand: () => Promise<void>,
+  onRatingChange: () => void,
 ): void {
   if (slot.querySelector(`.${CSS_CLASSES.BRAND_RATING_BAR}`)) return;
 
   const bar = document.createElement('div');
   bar.className = CSS_CLASSES.BRAND_RATING_BAR;
 
-  // Position the bar at the same vertical level as the brand name element.
-  // getBoundingClientRect() differences are scroll-invariant so we compute once.
   const brandEl = cardEl.querySelector(SELECTORS.CARD_BRAND) as HTMLElement | null;
   const cardRect = (cardEl as HTMLElement).getBoundingClientRect();
 
@@ -139,7 +149,6 @@ export function attachBrandRatingBar(
     bar.style.top = `${brandRect.top - cardRect.top}px`;
     bar.style.height = `${brandRect.height}px`;
   } else {
-    // Fallback: top of the summary section
     const summaryEl = cardEl.querySelector(SELECTORS.CARD_SUMMARY) as HTMLElement | null;
     if (summaryEl) {
       const summaryRect = summaryEl.getBoundingClientRect();
@@ -147,7 +156,7 @@ export function attachBrandRatingBar(
     }
   }
 
-  renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined, onBlockBrand);
+  renderBar(bar, brand, brandRatings[brand.toLowerCase()], brandRatings, false, undefined, onBlockBrand, onRatingChange);
 
   bindHover(bar);
   slot.appendChild(bar);
